@@ -2,12 +2,18 @@ const Database = require('better-sqlite3');
 const fs = require('fs');
 const path = require('path');
 
+const isTest = process.env.NODE_ENV === 'test';
 const dataDir = path.join(__dirname, '..', 'data');
-if (!fs.existsSync(dataDir)) {
+
+if (!isTest && !fs.existsSync(dataDir)) {
   fs.mkdirSync(dataDir, { recursive: true });
 }
 
-const dbPath = process.env.DB_PATH || path.join(dataDir, 'crm.db');
+// Tests use an isolated in-memory DB so they never touch data/crm.db
+const dbPath = isTest
+  ? ':memory:'
+  : process.env.DB_PATH || path.join(dataDir, 'crm.db');
+
 const db = new Database(dbPath);
 
 db.pragma('foreign_keys = ON');
