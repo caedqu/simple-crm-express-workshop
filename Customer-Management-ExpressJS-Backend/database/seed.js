@@ -20,8 +20,8 @@ const interactions = [
   { customerIndex: 2, description: 'Billing inquiry resolved', interactionDate: '2025-03-10' },
 ];
 
-async function seedDatabase() {
-  const existing = await query('SELECT COUNT(*) AS count FROM customers');
+function seedDatabase() {
+  const existing = query('SELECT COUNT(*) AS count FROM customers');
   if (existing[0].count > 0) {
     console.log('Seed skipped: customers table already has data.');
     return;
@@ -30,16 +30,16 @@ async function seedDatabase() {
   console.log('Running database seed...');
 
   for (const customer of customers) {
-    await query(
+    query(
       'INSERT INTO customers (name, address, salary) VALUES (?, ?, ?)',
       [customer.name, customer.address, customer.salary]
     );
   }
 
-  const rows = await query('SELECT id FROM customers ORDER BY id ASC');
+  const rows = query('SELECT id FROM customers ORDER BY id ASC');
   for (const interaction of interactions) {
     const customerId = rows[interaction.customerIndex].id;
-    await query(
+    query(
       'INSERT INTO interactions (customer_id, description, interaction_date) VALUES (?, ?, ?)',
       [customerId, interaction.description, interaction.interactionDate]
     );

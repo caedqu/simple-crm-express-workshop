@@ -1,6 +1,6 @@
 # Simple CRM — Express Workshop
 
-CRM mínimo para gestionar **clientes** e **interacciones**, construido con Node.js + Express y MySQL. Incluye API REST y un frontend HTML estático.
+CRM mínimo para gestionar **clientes** e **interacciones**, construido con Node.js + Express y SQLite. Incluye API REST y un frontend HTML estático.
 
 Material del workshop **Augmented Developer (Node.js + Express)** — fork basado en [Nugi29](https://github.com/Nugi29).
 
@@ -16,28 +16,23 @@ Material del workshop **Augmented Developer (Node.js + Express)** — fork basad
 
 | Capa | Tecnología |
 |------|------------|
-| API | Node.js, Express 5, mysql2 |
+| API | Node.js, Express 5, better-sqlite3 |
 | UI | HTML, Bootstrap 5, JavaScript vanilla |
-| Base de datos | MySQL 8 (Docker Compose) |
+| Base de datos | SQLite (archivo `data/crm.db`) |
 
 ## Requisitos
 
 - [Node.js](https://nodejs.org/) 18+
-- [Docker](https://www.docker.com/) y Docker Compose (para MySQL)
 
 ## Inicio rápido
 
 ```bash
-# 1. Levantar MySQL
-docker compose up -d
-
-# 2. Instalar dependencias y arrancar la API
 cd Customer-Management-ExpressJS-Backend
 npm install
 npm start
 ```
 
-La API queda en **http://localhost:3000**.
+La API queda en **http://localhost:3000**. La base SQLite se crea sola en `data/crm.db`.
 
 Para la UI, abrí en el navegador:
 
@@ -60,13 +55,14 @@ curl http://localhost:3000/customers
 │   ├── repositories/                        # Acceso a datos (SQL)
 │   ├── routes/                              # Endpoints
 │   ├── database/                            # Conexión, schema, seed
+│   ├── data/                                # crm.db (generado al arrancar)
 │   └── tests/                               # Plantillas (paso 06 del workshop)
 ├── Customer-Management-Native-Frontend/     # UI estática
-├── docker-compose.yml                       # MySQL
+├── docker-compose.yml                       # MySQL (solo pasos 01–03 del workshop)
 └── docs/workshop/                           # Guías de ejercicios
 ```
 
-Arquitectura en capas: **Routes → Controllers → Services → Repositories → MySQL**.
+Arquitectura en capas: **Routes → Controllers → Services → Repositories → SQLite**.
 
 ## API
 
@@ -96,22 +92,17 @@ Base URL: `http://localhost:3000`
 
 ## Configuración
 
-Variables opcionales (ver `.env.example` en el backend). Los defaults coinciden con `docker-compose.yml`:
+Variables opcionales (ver `.env.example` en el backend):
 
 | Variable | Default | Descripción |
 |----------|---------|-------------|
 | `PORT` | `3000` | Puerto de la API |
-| `DB_HOST` | `localhost` | Host MySQL |
-| `DB_USER` | `root` | Usuario |
-| `DB_PASSWORD` | `1234` | Password |
-| `DB_NAME` | `customer_manage` | Base de datos |
+| `DB_PATH` | `data/crm.db` | Ruta del archivo SQLite |
 | `RUN_SEED` | `true` | Seed al arrancar si la tabla está vacía |
 
 El frontend apunta a la API vía `Customer-Management-Native-Frontend/config.js` (`API_BASE`).
 
 ## Workshop
-
-Estado actual del repo: **pasos 01–03** (proyecto corriendo con MySQL).
 
 | Paso | Objetivo |
 |------|----------|

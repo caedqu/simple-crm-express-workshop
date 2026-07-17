@@ -1,30 +1,35 @@
-const mysql = require('mysql2');
+const Database = require('better-sqlite3');
+const fs = require('fs');
+const path = require('path');
 
-const pool = mysql.createPool({
-  host: process.env.DB_HOST || 'localhost',
-  user: process.env.DB_USER || 'root',
-  password: process.env.DB_PASSWORD || '1234',
-  database: process.env.DB_NAME || 'customer_manage',
-  waitForConnections: true,
-  connectionLimit: 10,
-});
+const dataDir = path.join(__dirname, '..', 'data');
+if (!fs.existsSync(dataDir)) {
+  fs.mkdirSync(dataDir, { recursive: true });
+}
 
+const dbPath = process.env.DB_PATH || path.join(dataDir, 'crm.db');
+const db = new Database(dbPath);
+
+db.pragma('foreign_keys = ON');
+
+const schemaSql = fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8');
+db.exec(schemaSql);
+
+/**
+ * Ejecuta SQL con placeholders `?`.
+ * SELECT → array de filas; INSERT/UPDATE/DELETE → { lastInsertRowid, changes }.
+ */
 function query(sql, params = []) {
-  return new Promise((resolve, reject) => {
-    pool.query(sql, params, (err, results) => {
-      if (err) reject(err);
-      else resolve(results);
-    });
-  });
+  const stmt = db.prepare(sql);
+  const isSelect = /^\s*SELECT/i.test(sql);
+  if (isSelect) {
+    return stmt.all(...params);
+  }
+  const info = stmt.run(...params);
+  return {
+    lastInsertRowid: Number(info.lastInsertRowid),
+    changes: info.changes,
+  };
 }
 
-function getConnection() {
-  return new Promise((resolve, reject) => {
-    pool.getConnection((err, connection) => {
-      if (err) reject(err);
-      else resolve(connection);
-    });
-  });
-}
-
-module.exports = { pool, query, getConnection };
+module.exports = { db, query };

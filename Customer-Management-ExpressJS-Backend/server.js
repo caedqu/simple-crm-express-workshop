@@ -47,7 +47,7 @@ async function startServer() {
 
 startServer().catch((error) => {
   console.error('Failed to start server:', error.message || error);
-  console.error('Ensure MySQL is running and schema is applied. See README.md or docker compose up -d');
+  console.error('Could not open SQLite database. Check write permissions for data/crm.db. See README.md');
   process.exit(1);
 });
 

@@ -1,3 +1,4 @@
+# Solo para pasos 01–03 del workshop (MySQL). Desde el paso 04 se usa SQLite en data/crm.db.
 services:
   mysql:
     image: mysql:8.0

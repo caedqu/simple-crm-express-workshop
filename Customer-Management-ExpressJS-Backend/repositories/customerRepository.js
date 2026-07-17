@@ -1,6 +1,6 @@
 const { query } = require('../database/connection');
 
-async function findAll(filters = {}) {
+function findAll(filters = {}) {
   let sql = 'SELECT * FROM customers WHERE 1=1';
   const params = [];
 
@@ -18,31 +18,31 @@ async function findAll(filters = {}) {
   return query(sql, params);
 }
 
-async function findById(id) {
-  const rows = await query('SELECT * FROM customers WHERE id = ?', [id]);
+function findById(id) {
+  const rows = query('SELECT * FROM customers WHERE id = ?', [id]);
   return rows[0] || null;
 }
 
-async function create({ name, address, salary }) {
-  const result = await query(
+function create({ name, address, salary }) {
+  const result = query(
     'INSERT INTO customers (name, address, salary) VALUES (?, ?, ?)',
     [name, address, salary]
   );
-  return findById(result.insertId);
+  return findById(result.lastInsertRowid);
 }
 
-async function update(id, { name, address, salary }) {
-  await query(
+function update(id, { name, address, salary }) {
+  query(
     'UPDATE customers SET name = ?, address = ?, salary = ? WHERE id = ?',
     [name, address, salary, id]
   );
   return findById(id);
 }
 
-async function remove(id) {
-  await query('DELETE FROM interactions WHERE customer_id = ?', [id]);
-  const result = await query('DELETE FROM customers WHERE id = ?', [id]);
-  return result.affectedRows > 0;
+function remove(id) {
+  query('DELETE FROM interactions WHERE customer_id = ?', [id]);
+  const result = query('DELETE FROM customers WHERE id = ?', [id]);
+  return result.changes > 0;
 }
 
 module.exports = {
