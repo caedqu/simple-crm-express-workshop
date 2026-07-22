@@ -1,0 +1,41 @@
+---
+description: Convenciones del frontend vanilla (HTML/JS ESM + Tailwind) en Customer-Management-Native-Frontend
+globs: Customer-Management-Native-Frontend/**/*.html, Customer-Management-Native-Frontend/**/*.js, Customer-Management-Native-Frontend/**/*.css
+alwaysApply: false
+---
+
+# Frontend (Vanilla + Tailwind)
+
+Stack: HTML + JS (ES modules) + Tailwind. Sin frameworks UI salvo petición explícita.
+No reestructurar carpetas existentes salvo que se pida; al crear archivos nuevos, seguir la estructura objetivo.
+
+## Capas
+
+| Capa | Hace | No hace |
+|------|------|---------|
+| HTML | Semántica, `id` / `data-*` | Lógica, `onclick` inline |
+| JS página | Estado de vista, wire-up, services | Markup masivo sin componentes |
+| components | DOM, listeners, feedback | `fetch` |
+| services | HTTP, errores, DTO → modelo | DOM |
+
+Una pantalla = un HTML + un JS de página. Componentes: `create` / `mount` / `destroy`.
+
+## Tailwind
+
+- Utilidades en el markup; no CSS custom duplicado.
+- Repetición ≥3 → `@apply` o helper de `className`.
+- Tokens (`p-4`, `text-sm`) sobre valores arbitrarios (`w-[137px]`).
+- Mobile-first; estados `hover:`, `focus-visible:`, `disabled:`.
+
+## Seguridad y a11y (mínimo)
+
+- Datos de API: `textContent` / `createElement` (nunca `innerHTML` sin escapar).
+- Un `<h1>` por vista; labels; `type` en botones; foco visible.
+- Tablas: `<th scope="col">`; feedback con `aria-live="polite"`.
+
+## Evitar
+
+- Handlers inline y globals innecesarios.
+- Mezclar Bootstrap (u otros kits) con Tailwind.
+- Scripts no-módulo si hay ESM.
+- Animaciones sin `prefers-reduced-motion`.

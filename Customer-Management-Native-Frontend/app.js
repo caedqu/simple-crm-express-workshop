@@ -1,36 +1,381 @@
-loadCustomer();
+(() => {
+  'use strict';
 
-function loadCustomer() {
-    return fetch(`${API_BASE}/customers`)
-        .then(response => response.json())
-        .then(data => {
+  // Solo corre en el backoffice unificado (index.html).
+  if (!document.getElementById('tblCustomerBody') || !document.getElementById('customerModal')) {
+    return;
+  }
 
-            let tableRow = `
-                <caption>2025 Customers</caption>
-        <tr>
-            <th>ID</th>
-            <th>Name</th>
-            <th>Address</th>
-            <th>Salary</th>
-        </tr>`;
+  const state = {
+    customers: [],
+    selectedId: null,
+    editingId: null,
+  };
 
-            let customertable = document.getElementById("tblCustomer");
-            data.forEach(customer => {
-                tableRow += `
-                <tr onclick="fillForm(this)">
-                    <td>${customer.id}</td>
-                        <td>${customer.name}</td>
-                        <td>${customer.address}</td>
-                        <td>${customer.salary}</td>
-                    </tr>`;
-            });
-            customertable.innerHTML = tableRow;
-        })
-}
+  const els = {
+    feedback: document.getElementById('feedback'),
+    tbody: document.getElementById('tblCustomerBody'),
+    searchForm: document.getElementById('searchForm'),
+    searchName: document.getElementById('searchName'),
+    btnClearSearch: document.getElementById('btnClearSearch'),
+    btnOpenCreate: document.getElementById('btnOpenCreate'),
+    customerModal: document.getElementById('customerModal'),
+    customerForm: document.getElementById('customerForm'),
+    customerModalTitle: document.getElementById('customerModalTitle'),
+    customerId: document.getElementById('customerId'),
+    customerName: document.getElementById('customerName'),
+    customerAddress: document.getElementById('customerAddress'),
+    customerSalary: document.getElementById('customerSalary'),
+    selectedCustomerLabel: document.getElementById('selectedCustomerLabel'),
+    interactionForm: document.getElementById('interactionForm'),
+    interactionFieldset: document.getElementById('interactionFieldset'),
+    interactionDescription: document.getElementById('interactionDescription'),
+    interactionDate: document.getElementById('interactionDate'),
+    interactionsList: document.getElementById('interactionsList'),
+  };
 
-function fillForm(row) {
-    document.getElementById("txtId").value = row.cells[0].innerHTML;
-    document.getElementById("txtName").value = row.cells[1].innerHTML;
-    document.getElementById("txtAddress").value = row.cells[2].innerHTML;
-    document.getElementById("txtSalary").value = row.cells[3].innerHTML;
-}
+  const customerModal = bootstrap.Modal.getOrCreateInstance(els.customerModal);
+
+  // --- API helpers ---
+
+  async function api(path, options = {}) {
+    const response = await fetch(`${API_BASE}${path}`, {
+      headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+      ...options,
+    });
+
+    let body = null;
+    const text = await response.text();
+    if (text) {
+      try {
+        body = JSON.parse(text);
+      } catch {
+        body = { message: text };
+      }
+    }
+
+    if (!response.ok) {
+      const message = (body && body.message) || `Error HTTP ${response.status}`;
+      throw new Error(message);
+    }
+
+    return body;
+  }
+
+  const customersApi = {
+    list: (name) => {
+      const query = name ? `?name=${encodeURIComponent(name)}` : '';
+      return api(`/customers${query}`);
+    },
+    create: (payload) => api('/customers', { method: 'POST', body: JSON.stringify(payload) }),
+    update: (id, payload) => api(`/customers/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
+    remove: (id) => api(`/customers/${id}`, { method: 'DELETE' }),
+  };
+
+  const interactionsApi = {
+    list: (customerId) => api(`/customers/${customerId}/interactions`),
+    create: (customerId, payload) =>
+      api(`/customers/${customerId}/interactions`, {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }),
+  };
+
+  // --- UI helpers ---
+
+  function showFeedback(message, type = 'success') {
+    els.feedback.textContent = message;
+    els.feedback.className = `alert alert-${type}`;
+  }
+
+  function clearFeedback() {
+    els.feedback.textContent = '';
+    els.feedback.className = 'alert d-none';
+  }
+
+  function formatSalary(value) {
+    const num = Number(value);
+    if (Number.isNaN(num)) return String(value);
+    return num.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  }
+
+  function emptyRow(message, colspan) {
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.colSpan = colspan;
+    td.className = 'text-center text-muted py-4';
+    td.textContent = message;
+    tr.appendChild(td);
+    return tr;
+  }
+
+  // --- Customers table ---
+
+  function renderCustomers() {
+    els.tbody.replaceChildren();
+
+    if (!state.customers.length) {
+      els.tbody.appendChild(emptyRow('No hay customers', 5));
+      return;
+    }
+
+    for (const customer of state.customers) {
+      const tr = document.createElement('tr');
+      tr.className = 'customer-row';
+      tr.dataset.id = String(customer.id);
+      tr.setAttribute('data-testid', `customer-row-${customer.id}`);
+      if (state.selectedId === customer.id) {
+        tr.classList.add('table-active');
+      }
+
+      const cells = [customer.id, customer.name, customer.address, formatSalary(customer.salary)];
+      for (const value of cells) {
+        const td = document.createElement('td');
+        td.textContent = String(value);
+        tr.appendChild(td);
+      }
+
+      const actionsTd = document.createElement('td');
+      actionsTd.className = 'text-end text-nowrap';
+
+      const btnEdit = document.createElement('button');
+      btnEdit.type = 'button';
+      btnEdit.className = 'btn btn-sm btn-outline-primary me-1';
+      btnEdit.textContent = 'Editar';
+      btnEdit.dataset.action = 'edit';
+
+      const btnDelete = document.createElement('button');
+      btnDelete.type = 'button';
+      btnDelete.className = 'btn btn-sm btn-outline-danger';
+      btnDelete.textContent = 'Eliminar';
+      btnDelete.dataset.action = 'delete';
+
+      actionsTd.append(btnEdit, btnDelete);
+      tr.appendChild(actionsTd);
+      els.tbody.appendChild(tr);
+    }
+  }
+
+  async function loadCustomers(name = '') {
+    try {
+      state.customers = await customersApi.list(name);
+      renderCustomers();
+
+      if (state.selectedId && !state.customers.some((c) => c.id === state.selectedId)) {
+        clearSelection();
+      }
+    } catch (error) {
+      els.tbody.replaceChildren(emptyRow('Error al cargar customers', 5));
+      showFeedback(error.message, 'danger');
+    }
+  }
+
+  function openCreateModal() {
+    state.editingId = null;
+    els.customerModalTitle.textContent = 'Nuevo customer';
+    els.customerForm.reset();
+    els.customerId.value = '';
+    clearFeedback();
+  }
+
+  function openEditModal(customer) {
+    state.editingId = customer.id;
+    els.customerModalTitle.textContent = `Editar customer #${customer.id}`;
+    els.customerId.value = String(customer.id);
+    els.customerName.value = customer.name;
+    els.customerAddress.value = customer.address;
+    els.customerSalary.value = String(customer.salary);
+    clearFeedback();
+    customerModal.show();
+  }
+
+  async function saveCustomer(event) {
+    event.preventDefault();
+
+    const payload = {
+      name: els.customerName.value.trim(),
+      address: els.customerAddress.value.trim(),
+      salary: Number(els.customerSalary.value),
+    };
+
+    if (!payload.name || !payload.address || Number.isNaN(payload.salary)) {
+      showFeedback('Completá name, address y salary válidos.', 'warning');
+      return;
+    }
+
+    try {
+      if (state.editingId == null) {
+        await customersApi.create(payload);
+        showFeedback('Customer creado correctamente.');
+      } else {
+        await customersApi.update(state.editingId, payload);
+        showFeedback(`Customer #${state.editingId} actualizado.`);
+      }
+      customerModal.hide();
+      await loadCustomers(els.searchName.value.trim());
+    } catch (error) {
+      showFeedback(error.message, 'danger');
+    }
+  }
+
+  async function deleteCustomer(customer) {
+    const confirmed = window.confirm(
+      `¿Eliminar customer #${customer.id} (${customer.name})?\nTambién se borrarán sus interactions.`
+    );
+    if (!confirmed) return;
+
+    try {
+      await customersApi.remove(customer.id);
+      if (state.selectedId === customer.id) {
+        clearSelection();
+      }
+      showFeedback(`Customer #${customer.id} eliminado.`);
+      await loadCustomers(els.searchName.value.trim());
+    } catch (error) {
+      showFeedback(error.message, 'danger');
+    }
+  }
+
+  // --- Selection & interactions ---
+
+  function clearSelection() {
+    state.selectedId = null;
+    els.selectedCustomerLabel.textContent = 'Seleccioná un customer en la tabla';
+    els.interactionFieldset.disabled = true;
+    els.interactionForm.reset();
+    els.interactionsList.replaceChildren();
+    const li = document.createElement('li');
+    li.className = 'list-group-item text-muted small';
+    li.textContent = 'Sin customer seleccionado';
+    els.interactionsList.appendChild(li);
+    renderCustomers();
+  }
+
+  async function selectCustomer(customer) {
+    state.selectedId = customer.id;
+    els.selectedCustomerLabel.textContent = `#${customer.id} — ${customer.name}`;
+    els.interactionFieldset.disabled = false;
+    els.interactionDate.value = new Date().toISOString().slice(0, 10);
+    renderCustomers();
+    await loadInteractions(customer.id);
+  }
+
+  function renderInteractions(interactions) {
+    els.interactionsList.replaceChildren();
+
+    if (!interactions.length) {
+      const li = document.createElement('li');
+      li.className = 'list-group-item text-muted small';
+      li.textContent = 'Sin interactions todavía';
+      els.interactionsList.appendChild(li);
+      return;
+    }
+
+    for (const item of interactions) {
+      const li = document.createElement('li');
+      li.className = 'list-group-item';
+
+      const date = document.createElement('div');
+      date.className = 'small text-muted';
+      date.textContent = item.interaction_date;
+
+      const desc = document.createElement('div');
+      desc.textContent = item.description;
+
+      li.append(date, desc);
+      els.interactionsList.appendChild(li);
+    }
+  }
+
+  async function loadInteractions(customerId) {
+    els.interactionsList.replaceChildren();
+    const loading = document.createElement('li');
+    loading.className = 'list-group-item text-muted small';
+    loading.textContent = 'Cargando interactions…';
+    els.interactionsList.appendChild(loading);
+
+    try {
+      const interactions = await interactionsApi.list(customerId);
+      renderInteractions(interactions);
+    } catch (error) {
+      els.interactionsList.replaceChildren();
+      const li = document.createElement('li');
+      li.className = 'list-group-item text-danger small';
+      li.textContent = error.message;
+      els.interactionsList.appendChild(li);
+      showFeedback(error.message, 'danger');
+    }
+  }
+
+  async function saveInteraction(event) {
+    event.preventDefault();
+    if (state.selectedId == null) return;
+
+    const payload = {
+      description: els.interactionDescription.value.trim(),
+      interactionDate: els.interactionDate.value,
+    };
+
+    if (!payload.description || !payload.interactionDate) {
+      showFeedback('Completá descripción y fecha de la interaction.', 'warning');
+      return;
+    }
+
+    try {
+      await interactionsApi.create(state.selectedId, payload);
+      els.interactionDescription.value = '';
+      els.interactionDate.value = new Date().toISOString().slice(0, 10);
+      showFeedback('Interaction agregada.');
+      await loadInteractions(state.selectedId);
+    } catch (error) {
+      showFeedback(error.message, 'danger');
+    }
+  }
+
+  // --- Event wiring ---
+
+  els.tbody.addEventListener('click', (event) => {
+    const button = event.target.closest('button[data-action]');
+    const row = event.target.closest('tr[data-id]');
+    if (!row) return;
+
+    const id = Number(row.dataset.id);
+    const customer = state.customers.find((c) => c.id === id);
+    if (!customer) return;
+
+    if (button) {
+      event.stopPropagation();
+      if (button.dataset.action === 'edit') {
+        openEditModal(customer);
+      } else if (button.dataset.action === 'delete') {
+        deleteCustomer(customer);
+      }
+      return;
+    }
+
+    selectCustomer(customer);
+  });
+
+  els.searchForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    loadCustomers(els.searchName.value.trim());
+  });
+
+  els.btnClearSearch.addEventListener('click', () => {
+    els.searchName.value = '';
+    loadCustomers();
+  });
+
+  els.btnOpenCreate.addEventListener('click', openCreateModal);
+  els.customerForm.addEventListener('submit', saveCustomer);
+  els.interactionForm.addEventListener('submit', saveInteraction);
+
+  els.customerModal.addEventListener('hidden.bs.modal', () => {
+    state.editingId = null;
+    els.customerForm.reset();
+  });
+
+  // --- Boot ---
+
+  loadCustomers();
+})();

@@ -1,0 +1,181 @@
+---
+description: Usar Playwright como framework de testing end-to-end
+globs: "**/e2e/**, **/*.spec.ts, playwright.config.*"
+alwaysApply: false
+---
+
+# Playwright E2E Testing
+
+Usar Playwright para testing de flujos completos de usuario, validación en navegadores reales y ejecución multi-navegador.
+
+## Configuración
+
+```ts
+// ✅ Correcto: Configurar playwright.config.ts
+import { defineConfig, devices } from '@playwright/test';
+
+export default defineConfig({
+  testDir: './e2e',
+  fullyParallel: true,
+  forbidOnly: !!process.env.CI,
+  retries: process.env.CI ? 2 : 0,
+  workers: process.env.CI ? 1 : undefined,
+  reporter: 'html',
+  use: {
+    baseURL: 'http://localhost:3000',
+    trace: 'on-first-retry',
+    screenshot: 'only-on-failure',
+  },
+  projects: [
+    {
+      name: 'chromium',
+      use: { ...devices['Desktop Chrome'] },
+    },
+    {
+      name: 'firefox',
+      use: { ...devices['Desktop Firefox'] },
+    },
+    {
+      name: 'webkit',
+      use: { ...devices['Desktop Safari'] },
+    },
+  ],
+  webServer: {
+    command: 'npm run dev',
+    url: 'http://localhost:3000',
+    reuseExistingServer: !process.env.CI,
+  },
+});
+```
+
+## Tests básicos
+
+```ts
+// ✅ Correcto: Crear tests organizados por features o flujos de usuario
+import { test, expect } from '@playwright/test';
+
+test.describe('Login Flow', () => {
+  test('should login successfully', async ({ page }) => {
+    await page.goto('/login');
+
+    await page.fill('input[name="email"]', 'admin@example.com');
+    await page.fill('input[name="password"]', 'password123');
+    await page.click('button[type="submit"]');
+
+    await expect(page).toHaveURL('/dashboard');
+    await expect(page.locator('text=Dashboard')).toBeVisible();
+  });
+});
+```
+
+## Page Object Model
+
+```ts
+// ✅ Correcto: Usar Page Object Model para mantener tests mantenibles
+// pages/LoginPage.ts
+import { Page, Locator } from '@playwright/test';
+
+export class LoginPage {
+  readonly page: Page;
+  readonly emailInput: Locator;
+  readonly passwordInput: Locator;
+  readonly submitButton: Locator;
+
+  constructor(page: Page) {
+    this.page = page;
+    this.emailInput = page.locator('input[name="email"]');
+    this.passwordInput = page.locator('input[name="password"]');
+    this.submitButton = page.locator('button[type="submit"]');
+  }
+
+  async goto() {
+    await this.page.goto('/login');
+  }
+
+  async login(email: string, password: string) {
+    await this.emailInput.fill(email);
+    await this.passwordInput.fill(password);
+    await this.submitButton.click();
+  }
+}
+
+// Uso en test
+test('should login successfully', async ({ page }) => {
+  const loginPage = new LoginPage(page);
+  await loginPage.goto();
+  await loginPage.login('admin@example.com', 'password123');
+  await expect(page).toHaveURL('/dashboard');
+});
+```
+
+## Fixtures y helpers
+
+```ts
+// ✅ Correcto: Crear fixtures y helpers para acciones comunes
+// fixtures/auth.ts
+import { test as base } from '@playwright/test';
+
+type AuthFixtures = {
+  authenticatedPage: Page;
+};
+
+export const test = base.extend<AuthFixtures>({
+  authenticatedPage: async ({ page }, use) => {
+    await page.goto('/login');
+    await page.fill('input[name="email"]', 'admin@example.com');
+    await page.fill('input[name="password"]', 'password123');
+    await page.click('button[type="submit"]');
+    await page.waitForURL('/dashboard');
+
+    await use(page);
+  },
+});
+
+// Uso en test
+test('should access admin panel', async ({ authenticatedPage }) => {
+  await authenticatedPage.goto('/admin');
+});
+```
+
+## Selectores
+
+```ts
+// ✅ Correcto: Preferir selectores semánticos; data-testid cuando sea necesario
+await page.click('button:has-text("Submit")');
+await page.click('role=button[name="Submit"]');
+await page.click('[data-testid="complex-component-button"]');
+```
+
+## Screenshots y videos
+
+```ts
+// Ya configurado: screenshot: 'only-on-failure', trace: 'on-first-retry'
+test('should match screenshot', async ({ page }) => {
+  await page.goto('/dashboard');
+  await expect(page).toHaveScreenshot('dashboard.png');
+});
+```
+
+## Timeouts
+
+```ts
+test('should load data', async ({ page }) => {
+  test.setTimeout(30000);
+  await page.goto('/dashboard');
+  await page.waitForSelector('[data-testid="data-loaded"]', { timeout: 10000 });
+});
+```
+
+## Cuándo aplicar
+
+- Flujos completos de usuario
+- Interacciones complejas (formularios, modales, navegación)
+- Testing multi-navegador
+- Screenshots/videos para debugging
+- Integración con CI/CD
+
+## Alternativas no preferidas
+
+- **Cypress**: Solo Chrome/Chromium nativamente
+- **Selenium**: Más lento y verboso
+- **Puppeteer**: Solo Chrome, menos tooling de testing
