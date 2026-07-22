@@ -1,0 +1,116 @@
+{
+  "info": {
+    "name": "Simple CRM — Customers API",
+    "description": "CRUD de customers. Base URL: http://localhost:3000",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "customerId",
+      "value": "1"
+    }
+  ],
+  "item": [
+    {
+      "name": "List customers",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/customers",
+        "description": "Lista todos los customers"
+      }
+    },
+    {
+      "name": "List customers — filter by name",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/customers?name=Ana",
+          "host": ["{{baseUrl}}"],
+          "path": ["customers"],
+          "query": [{ "key": "name", "value": "Ana" }]
+        }
+      }
+    },
+    {
+      "name": "List customers — filter by salary range",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/customers?minSalary=40000&maxSalary=80000",
+          "host": ["{{baseUrl}}"],
+          "path": ["customers"],
+          "query": [
+            { "key": "minSalary", "value": "40000" },
+            { "key": "maxSalary", "value": "80000" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Create customer",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code === 201) {",
+              "  const body = pm.response.json();",
+              "  if (body.id) pm.collectionVariables.set('customerId', String(body.id));",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Ana Pérez\",\n  \"address\": \"Calle 1, Buenos Aires\",\n  \"salary\": 50000\n}"
+        },
+        "url": "{{baseUrl}}/customers",
+        "description": "Crea un customer y guarda el id en {{customerId}}."
+      }
+    },
+    {
+      "name": "Get customer by id",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/customers/{{customerId}}"
+      }
+    },
+    {
+      "name": "Update customer",
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Ana Actualizada\",\n  \"address\": \"Nueva dirección\",\n  \"salary\": 75000\n}"
+        },
+        "url": "{{baseUrl}}/customers/{{customerId}}"
+      }
+    },
+    {
+      "name": "Delete customer",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{baseUrl}}/customers/{{customerId}}"
+      }
+    }
+  ]
+}

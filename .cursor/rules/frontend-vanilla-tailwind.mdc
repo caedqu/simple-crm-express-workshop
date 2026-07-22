@@ -1,0 +1,37 @@
+---
+description: HTML/JS vanilla + Tailwind en Customer-Management-Native-Frontend
+globs: Customer-Management-Native-Frontend/**/*.{html,js,css}
+alwaysApply: false
+---
+
+# Frontend nativo + Tailwind
+
+Sin React/Vue. Sin Bootstrap ni CSS custom: solo Tailwind.
+
+## HTML
+- Semántica + labels `for`/`id`; un form por acción
+- Scripts al final del body; `config.js` antes del script de página
+- Sin `onclick`/`onsubmit`/inline styles → `addEventListener` en JS
+
+```html
+<!-- ❌ -->
+<button onclick="addCustomer()" class="btn btn-success">Add</button>
+<!-- ✅ -->
+<button type="submit" id="btn-add-customer" class="rounded-md bg-emerald-600 px-4 py-2 text-white hover:bg-emerald-700">Add Customer</button>
+```
+
+## JS
+- Un script por página (`addCustomer.js`, `app.js`); sin ES modules por ahora
+- `async/await` + `response.ok` en fetch
+- DOM seguro: `textContent` / `createElement` (nunca datos de API en `innerHTML`)
+- Loading/error en UI; deshabilitar submit durante el request
+
+```js
+// ❌ el.innerHTML = `<td>${customer.name}</td>`;
+// ✅ const td = document.createElement("td"); td.textContent = customer.name;
+```
+
+## Tailwind / UI
+- Utility-first, mobile-first (`sm:`, `md:`), `flex`/`grid` + gaps
+- Reutilizar los mismos bloques de clases (botón, input, alert, fila)
+- Al tocar UI legacy, migrar clases Bootstrap → Tailwind en ese cambio

@@ -1,0 +1,37 @@
+---
+description: Usar Playwright como framework de testing end-to-end
+alwaysApply: false
+globs: ["**/e2e/**", "**/*.spec.ts", "playwright.config.*"]
+---
+
+## Contexto
+
+E2E del backoffice CRM (customers + interactions). Stack: Express API :3000 + frontend estático :8080. Sin autenticación.
+
+## Decisión
+
+Usar Playwright con TypeScript, carpeta `e2e/` en la raíz del repo.
+
+## Guía de implementación
+
+### Configuración
+
+- `baseURL`: `http://localhost:8080` (frontend)
+- `webServer`: levantar **API** (`npm start` en backend) y **frontend** (`npx serve -l 8080`)
+- Script separado de Jest: `npm run test:e2e` (no usar `npm test`)
+
+### Selectores
+
+- Preferir `#id` del backoffice unificado (`index.html`): `#form-customer`, `#customer-name`, `#customer-address`, `#customer-salary`, `#btn-save-customer`, `#alert-area`, `#customers-tbody`
+- Agregar `data-testid` solo si el agente lo propone para estabilizar tests
+
+### Page Object Model
+
+- `e2e/pages/BackofficePage.ts` para formulario y tabla de customers
+
+### Buenas prácticas
+
+- Un escenario por test
+- Verificar mensaje en `#alert-area` y fila en `#customers-tbody`
+- `screenshot: 'only-on-failure'`, `trace: 'on-first-retry'`
+- En CI: `workers: 1`, `retries: 2`
