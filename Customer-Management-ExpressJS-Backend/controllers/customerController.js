@@ -1,20 +1,42 @@
 const customerService = require('../services/customerService');
+const { buildCustomerFilters } = require('../utils/buildCustomerFilters');
+const { customersToCsv } = require('../utils/customersToCsv');
 
 function handleError(res, error) {
   const status = error.statusCode || 500;
   res.status(status).json({ message: error.message });
 }
 
+function localDateFilename() {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `customers-${year}-${month}-${day}.csv`;
+}
+
 async function list(req, res) {
   try {
-    const filters = {};
-    if (req.query.name) filters.name = req.query.name;
-    if (req.query.minSalary != null && req.query.maxSalary != null) {
-      filters.minSalary = Number(req.query.minSalary);
-      filters.maxSalary = Number(req.query.maxSalary);
-    }
+    const filters = buildCustomerFilters(req.query);
     const customers = await customerService.listCustomers(filters);
     res.json(customers);
+  } catch (error) {
+    handleError(res, error);
+  }
+}
+
+async function exportCsv(req, res) {
+  try {
+    const filters = buildCustomerFilters(req.query);
+    const customers = await customerService.listCustomers(filters);
+    const csv = customersToCsv(customers);
+
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${localDateFilename()}"`
+    );
+    res.send(csv);
   } catch (error) {
     handleError(res, error);
   }
@@ -66,6 +88,7 @@ async function remove(req, res) {
 
 module.exports = {
   list,
+  exportCsv,
   getById,
   create,
   update,

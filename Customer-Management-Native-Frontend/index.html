@@ -50,13 +50,23 @@
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
           <h1 id="customersHeading" class="h3 mb-0">Customers</h1>
           <div class="d-flex flex-wrap gap-2">
-            <form id="searchForm" class="d-flex gap-2" role="search">
+            <form id="searchForm" class="d-flex flex-wrap gap-2" role="search">
               <label for="searchName" class="visually-hidden">Buscar por nombre</label>
               <input type="search" class="form-control form-control-sm" id="searchName" placeholder="Filtrar por nombre"
-                autocomplete="off">
-              <button type="submit" class="btn btn-sm btn-outline-secondary">Buscar</button>
-              <button type="button" class="btn btn-sm btn-outline-secondary" id="btnClearSearch">Limpiar</button>
+                autocomplete="off" data-testid="filter-name">
+              <label for="searchMinSalary" class="visually-hidden">Salario mínimo</label>
+              <input type="number" class="form-control form-control-sm" id="searchMinSalary" placeholder="Salario mín"
+                min="0" step="0.01" data-testid="filter-min-salary">
+              <label for="searchMaxSalary" class="visually-hidden">Salario máximo</label>
+              <input type="number" class="form-control form-control-sm" id="searchMaxSalary" placeholder="Salario máx"
+                min="0" step="0.01" data-testid="filter-max-salary">
+              <button type="submit" class="btn btn-sm btn-outline-secondary" data-testid="btn-search">Buscar</button>
+              <button type="button" class="btn btn-sm btn-outline-secondary" id="btnClearSearch"
+                data-testid="btn-clear-search">Limpiar</button>
             </form>
+            <button type="button" class="btn btn-sm btn-outline-primary" id="btnExportCsv" data-testid="btn-export-csv">
+              Exportar CSV
+            </button>
             <button type="button" class="btn btn-sm btn-success" id="btnOpenCreate" data-bs-toggle="modal"
               data-bs-target="#customerModal" data-testid="btn-open-create">
               Nuevo customer

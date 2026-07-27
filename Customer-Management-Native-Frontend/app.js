@@ -17,7 +17,10 @@
     tbody: document.getElementById('tblCustomerBody'),
     searchForm: document.getElementById('searchForm'),
     searchName: document.getElementById('searchName'),
+    searchMinSalary: document.getElementById('searchMinSalary'),
+    searchMaxSalary: document.getElementById('searchMaxSalary'),
     btnClearSearch: document.getElementById('btnClearSearch'),
+    btnExportCsv: document.getElementById('btnExportCsv'),
     btnOpenCreate: document.getElementById('btnOpenCreate'),
     customerModal: document.getElementById('customerModal'),
     customerForm: document.getElementById('customerForm'),
@@ -62,11 +65,25 @@
     return body;
   }
 
+  function readActiveFilters() {
+    return {
+      name: els.searchName.value.trim(),
+      minSalary: els.searchMinSalary.value.trim(),
+      maxSalary: els.searchMaxSalary.value.trim(),
+    };
+  }
+
+  function buildFilterQuery(filters = readActiveFilters()) {
+    const params = new URLSearchParams();
+    if (filters.name) params.set('name', filters.name);
+    if (filters.minSalary) params.set('minSalary', filters.minSalary);
+    if (filters.maxSalary) params.set('maxSalary', filters.maxSalary);
+    const query = params.toString();
+    return query ? `?${query}` : '';
+  }
+
   const customersApi = {
-    list: (name) => {
-      const query = name ? `?name=${encodeURIComponent(name)}` : '';
-      return api(`/customers${query}`);
-    },
+    list: (filters) => api(`/customers${buildFilterQuery(filters)}`),
     create: (payload) => api('/customers', { method: 'POST', body: JSON.stringify(payload) }),
     update: (id, payload) => api(`/customers/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
     remove: (id) => api(`/customers/${id}`, { method: 'DELETE' }),
@@ -156,9 +173,9 @@
     }
   }
 
-  async function loadCustomers(name = '') {
+  async function loadCustomers(filters = readActiveFilters()) {
     try {
-      state.customers = await customersApi.list(name);
+      state.customers = await customersApi.list(filters);
       renderCustomers();
 
       if (state.selectedId && !state.customers.some((c) => c.id === state.selectedId)) {
@@ -168,6 +185,15 @@
       els.tbody.replaceChildren(emptyRow('Error al cargar customers', 5));
       showFeedback(error.message, 'danger');
     }
+  }
+
+  function exportCustomersCsv() {
+    const link = document.createElement('a');
+    link.href = `${API_BASE}/customers/export${buildFilterQuery()}`;
+    link.rel = 'noopener';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
   }
 
   function openCreateModal() {
@@ -212,7 +238,7 @@
         showFeedback(`Customer #${state.editingId} actualizado.`);
       }
       customerModal.hide();
-      await loadCustomers(els.searchName.value.trim());
+      await loadCustomers();
     } catch (error) {
       showFeedback(error.message, 'danger');
     }
@@ -230,7 +256,7 @@
         clearSelection();
       }
       showFeedback(`Customer #${customer.id} eliminado.`);
-      await loadCustomers(els.searchName.value.trim());
+      await loadCustomers();
     } catch (error) {
       showFeedback(error.message, 'danger');
     }
@@ -358,14 +384,17 @@
 
   els.searchForm.addEventListener('submit', (event) => {
     event.preventDefault();
-    loadCustomers(els.searchName.value.trim());
+    loadCustomers();
   });
 
   els.btnClearSearch.addEventListener('click', () => {
     els.searchName.value = '';
+    els.searchMinSalary.value = '';
+    els.searchMaxSalary.value = '';
     loadCustomers();
   });
 
+  els.btnExportCsv.addEventListener('click', exportCustomersCsv);
   els.btnOpenCreate.addEventListener('click', openCreateModal);
   els.customerForm.addEventListener('submit', saveCustomer);
   els.interactionForm.addEventListener('submit', saveInteraction);

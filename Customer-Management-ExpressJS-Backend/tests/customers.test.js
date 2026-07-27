@@ -36,6 +36,156 @@ describe('customers API', () => {
       expect(res.body[0]).toMatchObject(validCustomer);
       expect(res.body[1]).toMatchObject({ name: 'Juan López', salary: 60000 });
     });
+
+    test('filters customers by name (partial match)', async () => {
+      insertCustomer(validCustomer);
+      insertCustomer({ name: 'Juan López', address: 'Calle 2', salary: 60000 });
+
+      const res = await request(app).get('/customers').query({ name: 'Ana' });
+
+      expect(res.status).toBe(200);
+      expect(res.body).toHaveLength(1);
+      expect(res.body[0]).toMatchObject({ name: 'Ana Pérez' });
+    });
+
+    test('filters customers by salary range', async () => {
+      insertCustomer(validCustomer);
+      insertCustomer({ name: 'Juan López', address: 'Calle 2', salary: 60000 });
+      insertCustomer({ name: 'María Gómez', address: 'Calle 3', salary: 80000 });
+
+      const res = await request(app)
+        .get('/customers')
+        .query({ minSalary: 55000, maxSalary: 70000 });
+
+      expect(res.status).toBe(200);
+      expect(res.body).toHaveLength(1);
+      expect(res.body[0]).toMatchObject({ name: 'Juan López', salary: 60000 });
+    });
+
+    test('filters customers by name and salary range together', async () => {
+      insertCustomer(validCustomer);
+      insertCustomer({ name: 'Ana López', address: 'Calle 2', salary: 60000 });
+      insertCustomer({ name: 'Ana Alta', address: 'Calle 3', salary: 90000 });
+
+      const res = await request(app)
+        .get('/customers')
+        .query({ name: 'Ana', minSalary: 55000, maxSalary: 70000 });
+
+      expect(res.status).toBe(200);
+      expect(res.body).toHaveLength(1);
+      expect(res.body[0]).toMatchObject({ name: 'Ana López', salary: 60000 });
+    });
+
+    test('ignores salary filter when only one bound is provided', async () => {
+      insertCustomer(validCustomer);
+      insertCustomer({ name: 'Juan López', address: 'Calle 2', salary: 60000 });
+
+      const res = await request(app).get('/customers').query({ minSalary: 55000 });
+
+      expect(res.status).toBe(200);
+      expect(res.body).toHaveLength(2);
+    });
+  });
+
+  describe('GET /customers/export', () => {
+    function expectedFilename() {
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = String(now.getMonth() + 1).padStart(2, '0');
+      const day = String(now.getDate()).padStart(2, '0');
+      return `customers-${year}-${month}-${day}.csv`;
+    }
+
+    test('exports all customers without filters', async () => {
+      const a = insertCustomer(validCustomer);
+      const b = insertCustomer({ name: 'Juan López', address: 'Calle 2', salary: 60000 });
+
+      const res = await request(app).get('/customers/export');
+
+      expect(res.status).toBe(200);
+      expect(res.headers['content-type']).toMatch(/text\/csv/);
+      expect(res.headers['content-disposition']).toBe(
+        `attachment; filename="${expectedFilename()}"`
+      );
+      expect(res.text).toBe(
+        'id,name,address,salary\n' +
+          `${a.id},Ana Pérez,"Calle 1, Buenos Aires",50000\n` +
+          `${b.id},Juan López,Calle 2,60000\n`
+      );
+    });
+
+    test('exports customers filtered by name', async () => {
+      const a = insertCustomer(validCustomer);
+      insertCustomer({ name: 'Juan López', address: 'Calle 2', salary: 60000 });
+
+      const res = await request(app).get('/customers/export').query({ name: 'Ana' });
+
+      expect(res.status).toBe(200);
+      expect(res.text).toBe(
+        'id,name,address,salary\n' +
+          `${a.id},Ana Pérez,"Calle 1, Buenos Aires",50000\n`
+      );
+    });
+
+    test('exports customers filtered by salary range', async () => {
+      insertCustomer(validCustomer);
+      const mid = insertCustomer({ name: 'Juan López', address: 'Calle 2', salary: 60000 });
+      insertCustomer({ name: 'María Gómez', address: 'Calle 3', salary: 80000 });
+
+      const res = await request(app)
+        .get('/customers/export')
+        .query({ minSalary: 55000, maxSalary: 70000 });
+
+      expect(res.status).toBe(200);
+      expect(res.text).toBe(
+        'id,name,address,salary\n' + `${mid.id},Juan López,Calle 2,60000\n`
+      );
+    });
+
+    test('exports header only when no customers match', async () => {
+      insertCustomer(validCustomer);
+
+      const res = await request(app)
+        .get('/customers/export')
+        .query({ name: 'NoExiste' });
+
+      expect(res.status).toBe(200);
+      expect(res.text).toBe('id,name,address,salary\n');
+    });
+
+    test('escapes special characters in exported values', async () => {
+      const created = insertCustomer({
+        name: 'Ana "Annie" Pérez',
+        address: 'Calle 1, Piso 2\nDepto B',
+        salary: 50000,
+      });
+
+      const res = await request(app).get('/customers/export');
+
+      expect(res.status).toBe(200);
+      expect(res.text).toBe(
+        'id,name,address,salary\n' +
+          `${created.id},"Ana ""Annie"" Pérez","Calle 1, Piso 2\nDepto B",50000\n`
+      );
+    });
+
+    test('does not treat export as a customer id', async () => {
+      const res = await request(app).get('/customers/export');
+
+      expect(res.status).toBe(200);
+      expect(res.headers['content-type']).toMatch(/text\/csv/);
+      expect(res.body).not.toEqual(expect.objectContaining({ message: 'Customer not found' }));
+    });
+
+    test('does not mutate existing customers', async () => {
+      const created = insertCustomer(validCustomer);
+
+      await request(app).get('/customers/export');
+
+      const check = await request(app).get(`/customers/${created.id}`);
+      expect(check.status).toBe(200);
+      expect(check.body).toMatchObject({ id: created.id, ...validCustomer });
+    });
   });
 
   describe('POST /customers', () => {

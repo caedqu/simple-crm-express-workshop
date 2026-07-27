@@ -32,3 +32,17 @@ export async function clearCustomersViaApi(): Promise<void> {
     })
   );
 }
+
+export async function createCustomerViaApi(
+  customer: CustomerPayload
+): Promise<CustomerPayload & { id: number }> {
+  const res = await fetch(`${API_BASE}/customers`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(customer),
+  });
+  if (!res.ok) {
+    throw new Error(`Failed to create customer: ${res.status}`);
+  }
+  return (await res.json()) as CustomerPayload & { id: number };
+}

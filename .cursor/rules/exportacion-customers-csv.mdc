@@ -1,0 +1,17 @@
+---
+description: Decisiones de ADR-001 para exportación de customers a CSV (API, serialización y frontend)
+globs: Customer-Management-ExpressJS-Backend/routes/customer*, Customer-Management-ExpressJS-Backend/controllers/customer*, Customer-Management-ExpressJS-Backend/services/customer*, Customer-Management-ExpressJS-Backend/repositories/customer*, Customer-Management-ExpressJS-Backend/tests/customers*, Customer-Management-Native-Frontend/app.js, Customer-Management-Native-Frontend/index.html, e2e/customers/**
+alwaysApply: false
+---
+
+# Exportación customers CSV (ADR-001)
+
+Al tocar exportación de customers:
+
+- Exponer `GET /customers/export` con los mismos query params que el listado (`name`, `minSalary`, `maxSalary`).
+- Registrar `/export` antes de `/:id`.
+- Reutilizar normalización de filtros y `customerService.listCustomers(filters)`; no duplicar SQL ni semántica.
+- Serializar con `csv-stringify`; columnas `id`, `name`, `address`, `salary` en ese orden; cabecera siempre (también sin filas).
+- Responder `text/csv; charset=utf-8` y `Content-Disposition: attachment; filename="customers-YYYY-MM-DD.csv"`.
+- En frontend: pasar filtros activos al endpoint y dejar la descarga al navegador (no generar CSV en cliente).
+- Tests: Jest/Supertest (completa, filtrada, vacía, caracteres especiales) + Playwright en backoffice.
