@@ -1,0 +1,8 @@
+/* Page-specific behavior for the Customers pilot. */
+.customers-section .customer-row {
+  cursor: pointer;
+}
+
+.customers-section .customer-row.table-active {
+  --bs-table-bg-state: var(--crm-color-surface-subtle);
+}

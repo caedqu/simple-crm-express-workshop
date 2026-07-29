@@ -1,0 +1,186 @@
+/* Pilot scope: reusable visual patterns are initially applied to Customers only. */
+.customers-section {
+  color: var(--crm-color-on-surface);
+  font-family: var(--crm-font-family-base);
+  max-width: var(--crm-page-max-width);
+}
+
+.customers-section .customers-toolbar,
+.customers-section .customers-toolbar-controls,
+.customers-section .customers-filter-bar,
+.customers-section .customers-filter-actions,
+.customers-section .customers-primary-actions {
+  gap: var(--crm-space-control-gap);
+}
+
+.customers-section .customers-toolbar-controls {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.customers-section .customers-filter-bar {
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+
+.customers-section .customers-filter-field {
+  display: flex;
+  flex: 1 1 9rem;
+  flex-direction: column;
+  gap: var(--crm-space-xs);
+  min-width: 0;
+}
+
+.customers-section .customers-filter-field > .form-label {
+  color: var(--crm-color-on-surface);
+  font-size: var(--crm-font-size-label);
+  font-weight: var(--crm-font-weight-regular);
+  line-height: var(--crm-line-height-body);
+}
+
+.customers-section .customers-filter-field > .form-control-sm,
+.customers-section .customers-toolbar-controls .btn-sm {
+  min-height: var(--crm-control-height-compact);
+}
+
+.customers-section .customers-filter-actions,
+.customers-section .customers-primary-actions {
+  flex: 0 0 auto;
+}
+
+.customers-section .customers-table-card,
+.customers-section .customers-summary-card {
+  --bs-card-bg: var(--crm-color-surface-raised);
+  --bs-card-border-color: var(--crm-border-color);
+  --bs-card-border-radius: var(--crm-radius-md);
+  --bs-box-shadow-sm: var(--crm-shadow-sm);
+}
+
+.customers-section .customers-table {
+  --bs-table-color: var(--crm-color-on-surface);
+}
+
+.customers-section .customers-table > thead {
+  --bs-table-bg: var(--crm-color-table-header);
+}
+
+.customers-section .customers-table .text-muted {
+  color: var(--crm-color-on-surface-muted) !important;
+}
+
+/* Interactions panel */
+.interactions-column {
+  color: var(--crm-color-on-surface);
+  font-family: var(--crm-font-family-base);
+  min-width: 0;
+}
+
+.interactions-panel {
+  --bs-card-bg: var(--crm-color-surface-raised);
+  --bs-card-border-color: var(--crm-border-color);
+  --bs-card-border-radius: var(--crm-radius-md);
+  --bs-box-shadow-sm: var(--crm-shadow-sm);
+}
+
+.interactions-panel__header {
+  border-bottom-width: var(--crm-border-width);
+  border-bottom-style: var(--crm-border-style);
+  border-bottom-color: var(--crm-border-color);
+  padding: var(--crm-space-md);
+}
+
+.interactions-panel__header > h2 {
+  color: var(--crm-color-on-surface);
+  font-size: var(--crm-font-size-section-title);
+  font-weight: var(--crm-font-weight-medium);
+  line-height: var(--crm-line-height-heading);
+}
+
+.interactions-panel__header > .text-muted,
+.interactions-list .text-muted,
+.interaction-item__meta {
+  color: var(--crm-color-on-surface-muted) !important;
+  font-size: var(--crm-font-size-meta);
+  font-weight: var(--crm-font-weight-regular);
+  line-height: var(--crm-line-height-body);
+}
+
+.interactions-panel__form {
+  padding: var(--crm-space-md);
+}
+
+.interactions-form .form-label,
+.interactions-form legend {
+  color: var(--crm-color-on-surface);
+  font-size: var(--crm-font-size-label);
+  font-weight: var(--crm-font-weight-regular);
+  line-height: var(--crm-line-height-body);
+}
+
+.interactions-form legend {
+  font-weight: var(--crm-font-weight-medium);
+}
+
+.interactions-form .mb-2 {
+  margin-bottom: var(--crm-space-field-stack-tight) !important;
+}
+
+.interactions-form .mb-3 {
+  margin-bottom: var(--crm-space-field-stack) !important;
+}
+
+.interactions-form .form-control-sm,
+.interactions-form .btn-sm {
+  min-height: var(--crm-control-height-compact);
+}
+
+.interactions-form .form-control-sm {
+  color: var(--crm-color-on-surface);
+  font-size: var(--crm-font-size-body-sm);
+}
+
+.interactions-form fieldset:disabled {
+  opacity: 0.65;
+}
+
+.interactions-list .list-group-item {
+  border-color: var(--crm-border-color);
+  color: var(--crm-color-on-surface);
+  padding-block: var(--crm-space-sm);
+  padding-inline: var(--crm-space-md);
+}
+
+.interaction-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crm-space-xs);
+}
+
+.interaction-state {
+  text-align: center;
+  padding-top: var(--crm-space-empty-y) !important;
+  padding-bottom: var(--crm-space-empty-y) !important;
+}
+
+.interaction-state--empty,
+.interaction-state--loading {
+  color: var(--crm-color-on-surface-muted);
+}
+
+.interaction-state--error {
+  color: var(--crm-color-danger);
+}
+
+.crm-feedback {
+  border-radius: var(--crm-radius-md);
+  margin-bottom: var(--crm-space-md);
+}
+
+@media (min-width: 992px) {
+  .interactions-panel {
+    position: sticky;
+    top: var(--crm-space-sticky-offset);
+    max-height: calc(100vh - (var(--crm-space-sticky-offset) * 2));
+    overflow-y: auto;
+  }
+}

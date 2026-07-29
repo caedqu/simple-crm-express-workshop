@@ -1,0 +1,23 @@
+---
+description: Aplicar el sistema visual compartido del frontend del CRM
+globs: Customer-Management-Native-Frontend/**/*.html, Customer-Management-Native-Frontend/**/*.js, Customer-Management-Native-Frontend/**/*.css
+alwaysApply: false
+---
+
+# Sistema visual del CRM
+
+Antes de crear o modificar elementos visuales:
+
+1. Leer @Customer-Management-Native-Frontend/DESIGN.md.
+2. Reutilizar los tokens de
+   @Customer-Management-Native-Frontend/css/design-tokens.css.
+3. Reutilizar los componentes y patrones de
+   @Customer-Management-Native-Frontend/css/components.css.
+4. Mantener Bootstrap como framework visual base.
+5. No incorporar Tailwind ni otro framework de UI.
+6. No introducir colores, spacing, radios, sombras o alturas arbitrarias.
+7. Reutilizar componentes existentes antes de crear variantes nuevas.
+8. Señalar cualquier necesidad no contemplada antes de crear nuevos tokens.
+9. Mantener labels visibles, foco de teclado y contraste adecuado.
+10. Validar responsive y estados default, hover, focus, disabled, loading,
+    empty, error y success.

@@ -1,0 +1,67 @@
+:root {
+  /* Semantic colors */
+  --crm-color-primary: #0d6efd;
+  --crm-color-secondary: #6c757d;
+  --crm-color-tertiary: #198754;
+  --crm-color-success: #198754;
+  --crm-color-danger: #dc3545;
+  --crm-color-warning: #ffc107;
+  --crm-color-info: #0dcaf0;
+  --crm-color-neutral: #6c757d;
+  --crm-color-surface: #f8f9fa;
+  --crm-color-surface-raised: #ffffff;
+  --crm-color-surface-subtle: #cfe2ff;
+  --crm-color-on-primary: #ffffff;
+  --crm-color-on-success: #ffffff;
+  --crm-color-on-danger: #ffffff;
+  --crm-color-on-secondary: #ffffff;
+  --crm-color-on-info: #000000;
+  --crm-color-on-surface: #212529;
+  --crm-color-on-surface-muted: #6c757d;
+  --crm-color-table-header: #f8f9fa;
+
+  /* Typography */
+  --crm-font-family-base: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue",
+    "Noto Sans", "Liberation Sans", Arial, sans-serif;
+  --crm-font-size-page-title: 1.75rem;
+  --crm-font-size-section-title: 1.25rem;
+  --crm-font-size-modal-title: 1.25rem;
+  --crm-font-size-body: 1rem;
+  --crm-font-size-body-sm: 0.875rem;
+  --crm-font-size-label: 1rem;
+  --crm-font-size-meta: 0.875rem;
+  --crm-font-size-navbar-brand: 1.25rem;
+  --crm-font-weight-regular: 400;
+  --crm-font-weight-medium: 500;
+  --crm-line-height-heading: 1.2;
+  --crm-line-height-body: 1.5;
+
+  /* Spacing */
+  --crm-space-xs: 0.25rem;
+  --crm-space-sm: 0.5rem;
+  --crm-space-md: 1rem;
+  --crm-space-lg: 1.5rem;
+  --crm-space-xl: 2rem;
+  --crm-space-page-y: var(--crm-space-md);
+  --crm-space-grid-gap: var(--crm-space-md);
+  --crm-space-control-gap: var(--crm-space-sm);
+  --crm-space-field-stack: var(--crm-space-md);
+  --crm-space-field-stack-tight: var(--crm-space-sm);
+  --crm-space-empty-y: var(--crm-space-lg);
+  --crm-space-sticky-offset: var(--crm-space-md);
+
+  /* Shapes and depth */
+  --crm-radius-sm: 0.25rem;
+  --crm-radius-md: 0.375rem;
+  --crm-radius-lg: 0.5rem;
+  --crm-radius-pill: 50rem;
+  --crm-border-width: 1px;
+  --crm-border-style: solid;
+  --crm-border-color: #dee2e6;
+  --crm-shadow-sm: 0 0.125rem 0.25rem rgb(0 0 0 / 7.5%);
+
+  /* Controls and page */
+  --crm-control-height-compact: 31px;
+  --crm-control-height-comfortable: 38px;
+  --crm-page-max-width: 100%;
+}

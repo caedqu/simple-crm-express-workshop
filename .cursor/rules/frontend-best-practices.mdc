@@ -1,41 +1,43 @@
 ---
-description: Convenciones del frontend vanilla (HTML/JS ESM + Tailwind) en Customer-Management-Native-Frontend
+description: Convenciones del frontend vanilla (HTML/JS + Bootstrap) en Customer-Management-Native-Frontend
 globs: Customer-Management-Native-Frontend/**/*.html, Customer-Management-Native-Frontend/**/*.js, Customer-Management-Native-Frontend/**/*.css
 alwaysApply: false
 ---
 
-# Frontend (Vanilla + Tailwind)
+# Frontend (Vanilla + Bootstrap)
 
-Stack: HTML + JS (ES modules) + Tailwind. Sin frameworks UI salvo petición explícita.
-No reestructurar carpetas existentes salvo que se pida; al crear archivos nuevos, seguir la estructura objetivo.
+Stack: HTML semántico + JavaScript vanilla + Bootstrap (kit visual canónico).
+CSS propio solo para tokens y componentes específicos que Bootstrap no cubre.
+No incorporar Tailwind ni otro framework/kit visual. Sin frameworks de UI (React, Vue, etc.) salvo petición explícita.
+No reestructurar carpetas existentes salvo que se pida.
 
 ## Capas
 
 | Capa | Hace | No hace |
 |------|------|---------|
 | HTML | Semántica, `id` / `data-*` | Lógica, `onclick` inline |
-| JS página | Estado de vista, wire-up, services | Markup masivo sin componentes |
-| components | DOM, listeners, feedback | `fetch` |
-| services | HTTP, errores, DTO → modelo | DOM |
+| JS página | Estado de vista, wire-up, orquestación | Markup masivo mezclado con HTTP ad hoc |
+| components (si existen) | DOM, listeners, feedback | `fetch` |
+| services / helpers API | HTTP, errores, DTO → modelo | DOM |
 
-Una pantalla = un HTML + un JS de página. Componentes: `create` / `mount` / `destroy`.
+Una pantalla = un HTML + un JS de página. Si se extraen componentes: `create` / `mount` / `destroy`. Mantener separación: DOM no hace HTTP; HTTP no toca el DOM.
 
-## Tailwind
+## Bootstrap y CSS propio
 
-- Utilidades en el markup; no CSS custom duplicado.
-- Repetición ≥3 → `@apply` o helper de `className`.
-- Tokens (`p-4`, `text-sm`) sobre valores arbitrarios (`w-[137px]`).
-- Mobile-first; estados `hover:`, `focus-visible:`, `disabled:`.
+- Maquetar y estilar con componentes y utilidades de Bootstrap.
+- CSS propio: tokens y reglas puntuales (p. ej. sticky, estados de fila) cuando Bootstrap no alcanza; no duplicar lo que ya resuelve el kit.
+- No introducir Tailwind ni mezclar otro kit CSS/JS visual con Bootstrap.
 
-## Seguridad y a11y (mínimo)
+## Seguridad, a11y y validación (mínimo)
 
 - Datos de API: `textContent` / `createElement` (nunca `innerHTML` sin escapar).
-- Un `<h1>` por vista; labels; `type` en botones; foco visible.
+- Un `<h1>` por vista; labels asociados a controles; `type` en botones; foco visible.
 - Tablas: `<th scope="col">`; feedback con `aria-live="polite"`.
+- Validar en cliente antes de enviar (campos requeridos, tipos/números coherentes); no confiar solo en el backend para feedback inmediato.
 
 ## Evitar
 
 - Handlers inline y globals innecesarios.
-- Mezclar Bootstrap (u otros kits) con Tailwind.
-- Scripts no-módulo si hay ESM.
+- Tailwind u otros kits visuales junto a Bootstrap.
+- Mezclar scripts clásicos y ESM en la misma pantalla sin motivo.
 - Animaciones sin `prefers-reduced-motion`.

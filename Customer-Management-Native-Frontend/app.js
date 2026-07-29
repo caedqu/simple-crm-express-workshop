@@ -22,6 +22,7 @@
     btnClearSearch: document.getElementById('btnClearSearch'),
     btnExportCsv: document.getElementById('btnExportCsv'),
     btnOpenCreate: document.getElementById('btnOpenCreate'),
+    maxSalarySummary: document.getElementById('maxSalarySummary'),
     customerModal: document.getElementById('customerModal'),
     customerForm: document.getElementById('customerForm'),
     customerModalTitle: document.getElementById('customerModalTitle'),
@@ -102,18 +103,57 @@
 
   function showFeedback(message, type = 'success') {
     els.feedback.textContent = message;
-    els.feedback.className = `alert alert-${type}`;
+    els.feedback.className = `crm-feedback alert alert-${type}`;
   }
 
   function clearFeedback() {
     els.feedback.textContent = '';
-    els.feedback.className = 'alert d-none';
+    els.feedback.className = 'crm-feedback alert d-none';
+  }
+
+  function setInteractionsBusy(isBusy) {
+    els.interactionsList.setAttribute('aria-busy', isBusy ? 'true' : 'false');
+  }
+
+  function createInteractionStateItem(message, state) {
+    const li = document.createElement('li');
+    li.className = `list-group-item interaction-state interaction-state--${state} small`;
+    if (state === 'empty' || state === 'loading') {
+      li.classList.add('text-muted');
+    } else if (state === 'error') {
+      li.classList.add('text-danger');
+    }
+    li.textContent = message;
+    return li;
   }
 
   function formatSalary(value) {
     const num = Number(value);
     if (Number.isNaN(num)) return String(value);
     return num.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  }
+
+  function getMaxSalary(customers) {
+    let max = null;
+    for (const customer of customers) {
+      const salary = Number(customer.salary);
+      if (Number.isNaN(salary)) continue;
+      if (max === null || salary > max) {
+        max = salary;
+      }
+    }
+    return max;
+  }
+
+  function renderMaxSalarySummary() {
+    const max = getMaxSalary(state.customers);
+    if (max === null) {
+      els.maxSalarySummary.textContent = 'Sin datos';
+      els.maxSalarySummary.classList.add('text-muted');
+      return;
+    }
+    els.maxSalarySummary.textContent = formatSalary(max);
+    els.maxSalarySummary.classList.remove('text-muted');
   }
 
   function emptyRow(message, colspan) {
@@ -130,6 +170,7 @@
 
   function renderCustomers() {
     els.tbody.replaceChildren();
+    renderMaxSalarySummary();
 
     if (!state.customers.length) {
       els.tbody.appendChild(emptyRow('No hay customers', 5));
@@ -269,11 +310,10 @@
     els.selectedCustomerLabel.textContent = 'Seleccioná un customer en la tabla';
     els.interactionFieldset.disabled = true;
     els.interactionForm.reset();
-    els.interactionsList.replaceChildren();
-    const li = document.createElement('li');
-    li.className = 'list-group-item text-muted small';
-    li.textContent = 'Sin customer seleccionado';
-    els.interactionsList.appendChild(li);
+    setInteractionsBusy(false);
+    els.interactionsList.replaceChildren(
+      createInteractionStateItem('Sin customer seleccionado', 'empty')
+    );
     renderCustomers();
   }
 
@@ -290,19 +330,18 @@
     els.interactionsList.replaceChildren();
 
     if (!interactions.length) {
-      const li = document.createElement('li');
-      li.className = 'list-group-item text-muted small';
-      li.textContent = 'Sin interactions todavía';
-      els.interactionsList.appendChild(li);
+      els.interactionsList.appendChild(
+        createInteractionStateItem('Sin interactions todavía', 'empty')
+      );
       return;
     }
 
     for (const item of interactions) {
       const li = document.createElement('li');
-      li.className = 'list-group-item';
+      li.className = 'list-group-item interaction-item';
 
       const date = document.createElement('div');
-      date.className = 'small text-muted';
+      date.className = 'interaction-item__meta small text-muted';
       date.textContent = item.interaction_date;
 
       const desc = document.createElement('div');
@@ -314,22 +353,21 @@
   }
 
   async function loadInteractions(customerId) {
-    els.interactionsList.replaceChildren();
-    const loading = document.createElement('li');
-    loading.className = 'list-group-item text-muted small';
-    loading.textContent = 'Cargando interactions…';
-    els.interactionsList.appendChild(loading);
+    setInteractionsBusy(true);
+    els.interactionsList.replaceChildren(
+      createInteractionStateItem('Cargando interactions…', 'loading')
+    );
 
     try {
       const interactions = await interactionsApi.list(customerId);
       renderInteractions(interactions);
     } catch (error) {
-      els.interactionsList.replaceChildren();
-      const li = document.createElement('li');
-      li.className = 'list-group-item text-danger small';
-      li.textContent = error.message;
-      els.interactionsList.appendChild(li);
+      els.interactionsList.replaceChildren(
+        createInteractionStateItem(error.message, 'error')
+      );
       showFeedback(error.message, 'danger');
+    } finally {
+      setInteractionsBusy(false);
     }
   }
 

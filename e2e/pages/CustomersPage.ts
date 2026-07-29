@@ -18,7 +18,18 @@ export class CustomersPage {
   readonly filterName: Locator;
   readonly filterMinSalary: Locator;
   readonly filterMaxSalary: Locator;
+  readonly maxSalarySummary: Locator;
+  readonly maxSalarySummaryCard: Locator;
   readonly tableBody: Locator;
+  readonly customersSection: Locator;
+  readonly interactionsColumn: Locator;
+  readonly interactionsPanel: Locator;
+  readonly selectedCustomerLabel: Locator;
+  readonly interactionFieldset: Locator;
+  readonly interactionDescription: Locator;
+  readonly interactionDate: Locator;
+  readonly addInteractionButton: Locator;
+  readonly interactionsList: Locator;
   readonly modal: CustomerModalPage;
 
   constructor(page: Page) {
@@ -31,7 +42,18 @@ export class CustomersPage {
     this.filterName = page.getByTestId('filter-name');
     this.filterMinSalary = page.getByTestId('filter-min-salary');
     this.filterMaxSalary = page.getByTestId('filter-max-salary');
+    this.maxSalarySummary = page.getByTestId('max-salary-summary');
+    this.maxSalarySummaryCard = page.getByTestId('max-salary-summary-card');
     this.tableBody = page.getByTestId('customers-table-body');
+    this.customersSection = page.locator('.customers-section');
+    this.interactionsColumn = page.getByTestId('interactions-column');
+    this.interactionsPanel = page.getByTestId('interactions-panel');
+    this.selectedCustomerLabel = page.getByTestId('selected-customer-label');
+    this.interactionFieldset = page.getByTestId('interaction-fieldset');
+    this.interactionDescription = page.getByTestId('interaction-description');
+    this.interactionDate = page.getByTestId('interaction-date');
+    this.addInteractionButton = page.getByTestId('btn-add-interaction');
+    this.interactionsList = page.getByTestId('interactions-list');
     this.modal = new CustomerModalPage(page);
   }
 
@@ -63,6 +85,18 @@ export class CustomersPage {
     await this.exportCsvButton.click();
   }
 
+  async selectCustomerByName(name: string) {
+    await this.rowByName(name).click();
+  }
+
+  async addInteraction(description: string, date?: string) {
+    await this.interactionDescription.fill(description);
+    if (date !== undefined) {
+      await this.interactionDate.fill(date);
+    }
+    await this.addInteractionButton.click();
+  }
+
   async expectFeedback(message: string | RegExp, variant?: 'success' | 'warning' | 'danger') {
     await expect(this.feedback).toBeVisible();
     await expect(this.feedback).toContainText(message);
@@ -85,6 +119,27 @@ export class CustomersPage {
 
   async expectCustomerNotInTable(name: string) {
     await expect(this.tableBody.locator('tr.customer-row', { hasText: name })).toHaveCount(0);
+  }
+
+  async expectMaxSalarySummary(value: number | 'Sin datos') {
+    await expect(this.maxSalarySummaryCard).toBeVisible();
+    if (value === 'Sin datos') {
+      await expect(this.maxSalarySummary).toHaveText('Sin datos');
+      await expect(this.maxSalarySummary).toHaveClass(/text-muted/);
+      return;
+    }
+    const salaryText = await this.maxSalarySummary.textContent();
+    const normalized = (salaryText ?? '').replace(/[^\d.]/g, '');
+    expect(Number(normalized)).toBeCloseTo(value, 2);
+    await expect(this.maxSalarySummary).not.toHaveClass(/text-muted/);
+  }
+
+  async expectInteractionState(state: 'empty' | 'loading' | 'error', message?: string | RegExp) {
+    const item = this.interactionsList.locator(`.interaction-state--${state}`);
+    await expect(item).toBeVisible();
+    if (message !== undefined) {
+      await expect(item).toContainText(message);
+    }
   }
 
   rowByName(name: string) {
